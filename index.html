@@ -8,33 +8,86 @@
   <script src="JS/script.js" defer></script>
 </head>
 <body>
-  <header class="hero">
+  <header class="hero" id="inicio">
     <nav class="nav">
       <span class="brand">Nossas Raízes</span>
-      <a href="#sobre">Conheça o Tema</a>
     </nav>
 
-    <main class="hero-content">
-      <p class="eyebrow">Identidade • Memória • Cultura</p>
-      <h1>Resistência e Valorização das Raízes Culturais</h1>
-      <p class="intro">Preservar nossas raízes é reconhecer histórias, tradições e saberes que constroem quem somos.</p>
-      <a class="button" href="#sobre">Saiba Mais</a>
-    </main>
+    <div class="hero-body">
+      <main class="hero-content">
+        <p class="eyebrow">Combate • Apagamento Histórico • Valorização da Cultura</p>
+        <h1>Resistência e Valorização das Raízes Culturais</h1>
+      </main>
+
+      <aside class="summary" aria-label="Sumário">
+        <p class="summary-title">Sumário</p>
+        <ol class="summary-list">
+          <li>
+            <a href="#inicio">
+              <span class="summary-number">01</span>
+              <strong>Início</strong>
+            </a>
+          </li>
+          <li>
+            <a href="#quem-somos">
+              <span class="summary-number">02</span>
+              <strong>Quem Somos Nós</strong>
+            </a>
+          </li>
+          <li>
+            <a href="#objetivo">
+              <span class="summary-number">03</span>
+              <strong>Objetivo do Projeto</strong>
+            </a>
+          </li>
+          <li>
+            <a href="#galeria">
+              <span class="summary-number">04</span>
+              <strong>Exposição</strong>
+            </a>
+          </li>
+        </ol>
+      </aside>
+    </div>
   </header>
 
-  <section class="about" id="sobre">
-    <div class="about-text">
-      <p class="eyebrow">Nossa História Importa</p>
-      <h2>Valorizar a Cultura é Manter a História Viva.</h2>
-      <p>As raízes culturais representam os costumes, as crenças, a arte e os conhecimentos transmitidos entre gerações. Respeitar essa diversidade fortalece a identidade dos povos e ajuda a combater o preconceito e o apagamento cultural.</p>
-      <button class="button" id="message-button" type="button">Uma Mensagem</button>
-      <p class="message" id="message" hidden>Conhecer nossas raízes é uma forma de resistência. Valorizar a diversidade é respeitar nossa história.</p>
-    </div>
-    <div class="highlight" aria-label="Frase em destaque">
-      <span>“</span>
-      <p>Uma cultura que é lembrada nunca deixa de existir.</p>
+  <section class="about-us" id="quem-somos">
+    <div class="about-us-heading">
+      <h2 class="section-title">Quem Somos Nós</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
     </div>
   </section>
+
+  <section class="about-us" id="objetivo">
+    <div class="about-us-heading">
+      <h2 class="section-title">Objetivo do Projeto</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+    </div>
+  </section>
+
+  <section class="gallery" id="galeria">
+    <div class="gallery-heading">
+      <h2 class="section-title">Exposição</h2>
+      <p>Clique em cima da imagem para saber mais</p>
+    </div>
+    <div class="gallery-grid" id="gallery-grid" aria-label="Galeria de imagens sobre raízes culturais"></div>
+  </section>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <div class="lightbox-box" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Fechar">&times;</button>
+      <div class="lightbox-media">
+        <img class="lightbox-image" id="lightbox-image" alt="">
+        <button class="lightbox-arrow prev" id="lightbox-prev" type="button" aria-label="Foto anterior" hidden>&#8249;</button>
+        <button class="lightbox-arrow next" id="lightbox-next" type="button" aria-label="Próxima foto" hidden>&#8250;</button>
+        <div class="lightbox-dots" id="lightbox-dots" hidden></div>
+      </div>
+      <div class="lightbox-text">
+        <h3 id="lightbox-title"></h3>
+        <p id="lightbox-description"></p>
+      </div>
+    </div>
+  </div>
 
   <footer>Respeitar o passado também é construir o futuro.</footer>
 </body>
