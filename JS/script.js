@@ -1,37 +1,3 @@
-const themeToggle = document.querySelector("#theme-toggle");
-const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
-const rootElement = document.documentElement;
-
-function savedTheme() {
-  try {
-    return localStorage.getItem("tema");
-  } catch (error) {
-    return null;
-  }
-}
-
-function applyTheme() {
-  const saved = savedTheme();
-  if (saved === "dark" || saved === "light") rootElement.setAttribute("data-theme", saved);
-  else rootElement.removeAttribute("data-theme");
-  const active = saved || (systemDark.matches ? "dark" : "light");
-  rootElement.setAttribute("data-theme-active", active);
-  themeToggle.setAttribute("aria-label", active === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro");
-}
-
-themeToggle.addEventListener("click", () => {
-  const next = rootElement.getAttribute("data-theme-active") === "dark" ? "light" : "dark";
-  const system = systemDark.matches ? "dark" : "light";
-  try {
-    if (next === system) localStorage.removeItem("tema");
-    else localStorage.setItem("tema", next);
-  } catch (error) {}
-  applyTheme();
-});
-
-systemDark.addEventListener("change", applyTheme);
-applyTheme();
-
 const gallery = document.querySelector("#gallery-grid");
 const lightbox = document.querySelector("#lightbox");
 const lightboxImage = document.querySelector("#lightbox-image");
@@ -50,6 +16,32 @@ const galleryOrder = [1, 2, 3, [4, 8], [9, 5], [6, 7], [10, 11], 12, [13, 14]];
 const placeholderText = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";
 
 const galleryInfo = {
+  4: {
+    title: "O Significado do Cocar",
+    sections: [
+      {
+        heading: "Significado cultural",
+        text: "O cocar não é apenas um enfeite ou acessório. Ele carrega significados culturais, históricos e espirituais, representando a identidade, a tradição e a história dos povos indígenas. Geralmente, é confeccionado à mão, utilizando penas, sementes, fibras naturais e outros materiais, seguindo os costumes de cada comunidade. Seu uso pode representar liderança, respeito, sabedoria, força e conexão com a natureza, dependendo do povo e de suas tradições."
+      },
+      {
+        heading: "Respeito às tradições",
+        text: "É importante compreender que o cocar não é uma fantasia ou um simples acessório. Seu uso possui significados especiais e deve respeitar a cultura indígena. Por isso, não deve ser utilizado de qualquer maneira, como fantasia ou brincadeira. Em muitas comunidades, seu uso é reservado a pessoas que possuem determinadas funções ou reconhecimento dentro do povo. Respeitar o cocar é também respeitar a história, a identidade e a ancestralidade indígena."
+      }
+    ]
+  },
+  10: {
+    title: "Black Power",
+    sections: [
+      {
+        heading: "Origem e significado",
+        text: 'Black Power ("poder negro") é um movimento político e cultural surgido nos Estados Unidos nos anos 1960 em defesa da autodeterminação e do orgulho racial da população negra, e também o nome do corte afro volumoso e arredondado que virou símbolo dessa afirmação identitária.'
+      },
+      {
+        heading: "Afirmação da identidade",
+        text: "O Black Power tornou-se um símbolo de valorização da identidade negra, do orgulho racial e da afirmação cultural. O penteado também expressa resistência e reconhecimento da beleza natural dos cabelos crespos."
+      }
+    ]
+  },
   9: {
     title: "Instrumentos de Percussão",
     photoTitles: {
