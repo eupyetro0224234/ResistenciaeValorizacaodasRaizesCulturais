@@ -95,12 +95,124 @@ function loadImage(image, src) {
   return image.decode ? image.decode().catch(() => {}) : Promise.resolve();
 }
 
+function enableSwipe(element) {
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  let horizontal = false;
+  let track = null;
+  let shown = null;
+  let parent = null;
+  let parentPosition = "";
+  let width = 0;
+  let settling = false;
+
+  const clean = () => {
+    if (track) track.remove();
+    if (shown) shown.style.visibility = "";
+    if (parent) parent.style.position = parentPosition;
+    track = shown = parent = null;
+    horizontal = false;
+    settling = false;
+    lightboxDots.classList.remove("settling");
+  };
+
+  element.addEventListener("pointerdown", (event) => {
+    if (settling || event.pointerType === "mouse" || event.button !== 0 || !current || current.images.length < 2) return;
+    startX = event.clientX;
+    startY = event.clientY;
+    tracking = true;
+    horizontal = false;
+  }, { passive: true });
+
+  element.addEventListener("pointermove", (event) => {
+    if (!tracking) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!horizontal && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      horizontal = true;
+      shown = element === lightboxMedia ? lightboxImage : viewerImage;
+      parent = shown.parentElement;
+      width = parent.getBoundingClientRect().width;
+      parentPosition = parent.style.position;
+      if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
+      const total = current.images.length;
+      const prev = (currentIndex - 1 + total) % total;
+      const next = (currentIndex + 1) % total;
+      const makeSlide = (index) => {
+        const img = document.createElement("img");
+        img.src = imageUrl(current.images[index]);
+        img.alt = `${titleFor(index)} — foto ${index + 1} de ${total}`;
+        img.draggable = false;
+        img.style.cssText = `width:33.333333%;height:100%;flex:0 0 33.333333%;object-fit:${getComputedStyle(shown).objectFit || "cover"};`;
+        return img;
+      };
+      track = document.createElement("div");
+      track.style.cssText = "position:absolute;inset:0 auto 0 0;width:300%;height:100%;display:flex;z-index:5;pointer-events:none;will-change:transform;transform:translate3d(-33.333333%,0,0);";
+      track.append(makeSlide(prev), makeSlide(currentIndex), makeSlide(next));
+      parent.appendChild(track);
+      shown.style.visibility = "hidden";
+    }
+    if (horizontal && track) {
+      event.preventDefault();
+      const offset = Math.max(-width, Math.min(width, dx));
+      track.style.transform = `translate3d(calc(-33.333333% + ${offset}px),0,0)`;
+      const progress = Math.min(1, Math.abs(offset) / width);
+      const direction = offset < 0 ? 1 : -1;
+      const total = current.images.length;
+      const neighbor = (currentIndex + direction + total) % total;
+      lightboxDots.style.setProperty("--dot-position", currentIndex + (neighbor - currentIndex) * progress);
+    }
+  }, { passive: false });
+
+  element.addEventListener("pointerup", async (event) => {
+    if (!tracking) return;
+    tracking = false;
+    if (!horizontal || !track) return;
+    const dx = event.clientX - startX;
+    const threshold = Math.min(70, width * 0.18);
+    const direction = Math.abs(dx) > threshold ? (dx < 0 ? 1 : -1) : 0;
+    const target = direction ? (currentIndex + direction + current.images.length) % current.images.length : currentIndex;
+    const destination = direction < 0 ? "0%" : direction > 0 ? "-66.666667%" : "-33.333333%";
+    settling = true;
+    lightboxDots.classList.add("settling");
+    lightboxDots.style.setProperty("--dot-position", target);
+    await track.animate(
+      [{ transform: track.style.transform }, { transform: `translate3d(${destination},0,0)` }],
+      { duration: duration(direction ? 180 : 140), easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" }
+    ).finished.catch(() => {});
+    if (direction && current) {
+      const src = setSlide(target);
+      lightboxImage.src = src;
+      viewerImage.src = src;
+      viewerImage.alt = lightboxImage.alt;
+      await Promise.all([lightboxImage, viewerImage].map((img) => img.decode().catch(() => {})));
+    }
+    lightboxDots.style.setProperty("--dot-position", currentIndex);
+    clean();
+  });
+
+  element.addEventListener("pointercancel", () => {
+    tracking = false;
+    if (horizontal && track) {
+      track.animate(
+        [{ transform: track.style.transform }, { transform: "translate3d(-33.333333%,0,0)" }],
+        { duration: duration(140), easing: "ease-out", fill: "forwards" }
+      ).finished.catch(() => {}).then(() => {
+        lightboxDots.style.setProperty("--dot-position", currentIndex);
+        clean();
+      });
+    }
+  });
+}
+
 function titleFor(index) {
   const number = current.images[index];
   return (current.photoTitles && current.photoTitles[number]) || current.title;
 }
 
 function updateDots() {
+  lightboxDots.style.setProperty("--dot-position", currentIndex);
   lightboxDots.querySelectorAll("button").forEach((dot, i) => {
     dot.classList.toggle("active", i === currentIndex);
   });
@@ -121,40 +233,76 @@ async function changeSlide(index) {
   const total = current.images.length;
   const target = (index + total) % total;
   if (target === currentIndex) return;
+
   const direction = index > currentIndex ? 1 : -1;
   const token = ++slideToken;
   const titleChanges = titleFor(target) !== titleFor(currentIndex);
   const inViewer = !viewer.hidden;
   const shown = inViewer ? viewerImage : lightboxImage;
-
-  const outs = [animate(shown, [
-    { opacity: 1, transform: "translateX(0) scale(1)" },
-    { opacity: 0, transform: `translateX(${-direction * 60}px) scale(.97)` }
-  ], { duration: 220, easing: "ease-in" })];
-  if (titleChanges) {
-    outs.push(animate(lightboxTitle, [
-      { opacity: 1, transform: "translateY(0)" },
-      { opacity: 0, transform: "translateY(-10px)" }
-    ], { duration: 180, easing: "ease-in" }));
-  }
-  await Promise.all(outs);
+  const nextSrc = imageUrl(current.images[target]);
+  const preload = new Image();
+  preload.src = nextSrc;
+  if (preload.decode) await preload.decode().catch(() => {});
+  else await new Promise((resolve) => { preload.onload = resolve; preload.onerror = resolve; });
   if (token !== slideToken) return;
+
+  const parent = shown.parentElement;
+  const oldSrc = shown.currentSrc || shown.src;
+  const track = document.createElement("div");
+  track.style.position = "absolute";
+  track.style.inset = "0 auto 0 0";
+  track.style.width = "200%";
+  track.style.height = "100%";
+  track.style.display = "flex";
+  track.style.zIndex = "2";
+  track.style.pointerEvents = "none";
+  track.style.willChange = "transform";
+
+  const makeSlide = (src, alt) => {
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = alt;
+    image.draggable = false;
+    image.style.width = "50%";
+    image.style.height = "100%";
+    image.style.flex = "0 0 50%";
+    image.style.objectFit = getComputedStyle(shown).objectFit || "cover";
+    return image;
+  };
+
+  const oldSlide = makeSlide(oldSrc, shown.alt);
+  const nextTitle = titleFor(target);
+  const nextSlide = makeSlide(nextSrc, `${nextTitle} — foto ${target + 1} de ${total}`);
+  if (direction > 0) {
+    track.append(oldSlide, nextSlide);
+    track.style.transform = "translateX(0)";
+  } else {
+    track.append(nextSlide, oldSlide);
+    track.style.transform = "translateX(-50%)";
+  }
+  parent.appendChild(track);
+  shown.style.visibility = "hidden";
 
   const src = setSlide(target);
-  await Promise.all([loadImage(lightboxImage, src), inViewer ? loadImage(viewerImage, src) : null]);
-  if (token !== slideToken) return;
+  lightboxImage.src = src;
+  if (inViewer) viewerImage.src = src;
 
-  animate(shown, [
-    { opacity: 0, transform: `translateX(${direction * 60}px) scale(.97)` },
-    { opacity: 1, transform: "translateX(0) scale(1)" }
-  ], { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" });
-  if (inViewer) lightboxImage.getAnimations().forEach((a) => a.cancel());
+  const durationMs = duration(260);
+  const from = direction > 0 ? "translateX(0)" : "translateX(-50%)";
+  const to = direction > 0 ? "translateX(-50%)" : "translateX(0)";
+  const animations = [track.animate(
+    [{ transform: from }, { transform: to }],
+    { duration: durationMs, easing: "cubic-bezier(.22, .7, .2, 1)", fill: "forwards" }
+  )];
   if (titleChanges) {
-    animate(lightboxTitle, [
-      { opacity: 0, transform: "translateY(10px)" },
+    animations.push(animate(lightboxTitle, [
+      { opacity: 0, transform: "translateY(5px)" },
       { opacity: 1, transform: "translateY(0)" }
-    ], { duration: 300, easing: "ease-out" });
+    ], { duration: 180, easing: "ease-out" }));
   }
+  await Promise.all(animations.map((animation) => animation.finished.catch(() => {})));
+  track.remove();
+  shown.style.visibility = inViewer ? "hidden" : "";
 }
 
 const imageSizes = {};
@@ -202,6 +350,8 @@ function openLightbox(item, startIndex) {
     lightboxDescription.appendChild(paragraph);
   }
   lightboxTitle.style.setProperty("--i", 0);
+  lightbox.style.setProperty("--last", order - 1);
+  lightbox.classList.remove("closing");
 
   const multiple = item.images.length > 1;
   lightboxDots.hidden = !multiple;
@@ -221,15 +371,22 @@ function openLightbox(item, startIndex) {
     const largest = known.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
     lightboxMedia.style.setProperty("--media-ratio", `${largest.width} / ${largest.height}`);
   }
-  fitMedia(item);
+  const fitted = fitMedia(item);
   lightboxImage.src = setSlide(startIndex);
   lightboxDescription.parentElement.scrollTop = 0;
   lightbox.hidden = false;
   document.body.style.overflow = "hidden";
   lightbox.getBoundingClientRect();
-  requestAnimationFrame(() => lightbox.classList.add("open"));
+  // só começa a subir com a foto e o tamanho prontos (espera no máximo 300 ms)
+  const token = slideToken;
+  const prepared = Promise.all([fitted, lightboxImage.decode().catch(() => {})]);
+  Promise.race([prepared, new Promise((resolve) => setTimeout(resolve, 300))]).then(() => {
+    requestAnimationFrame(() => {
+      if (token === slideToken) lightbox.classList.add("open");
+    });
+  });
   clearTimeout(readyTimer);
-  readyTimer = setTimeout(() => lightbox.classList.add("ready"), duration(1100));
+  readyTimer = setTimeout(() => lightbox.classList.add("ready"), duration(550));
   lightboxClose.focus({ preventScroll: true });
 }
 
@@ -239,10 +396,12 @@ function closeLightbox() {
   [lightboxImage, lightboxTitle].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   clearTimeout(readyTimer);
   lightbox.classList.remove("ready");
+  lightbox.classList.add("closing");
   lightbox.classList.remove("open");
   document.body.style.overflow = "";
   closeTimer = setTimeout(() => {
     lightbox.hidden = true;
+    lightbox.classList.remove("closing");
     lightboxImage.src = "";
     [lightboxImage, lightboxTitle].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   }, duration(380));
@@ -282,7 +441,16 @@ function flipTransform() {
   const scale = from.width / to.width;
   const x = from.left - to.left * scale;
   const y = from.top - to.top * scale;
-  return `translate(${x}px, ${y}px) scale(${scale})`;
+  const box = lightboxImage.parentElement.getBoundingClientRect();
+  const radius = parseFloat(getComputedStyle(lightboxImage.parentElement).borderTopLeftRadius) || 0;
+  const top = (box.top - y) / scale;
+  const left = (box.left - x) / scale;
+  const right = window.innerWidth - (box.right - x) / scale;
+  const bottom = window.innerHeight - (box.bottom - y) / scale;
+  return {
+    transform: `translate(${x}px, ${y}px) scale(${scale})`,
+    clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius / scale}px)`
+  };
 }
 
 let viewerBusy = false;
@@ -293,14 +461,20 @@ async function openViewer() {
   viewerImage.getAnimations().forEach((a) => a.cancel());
   viewerImage.src = lightboxImage.src;
   viewerImage.alt = lightboxImage.alt;
+  // decodifica antes de animar, pra não engasgar na primeira vez
+  await viewerImage.decode().catch(() => {});
+  if (!lightbox.classList.contains("open")) {
+    viewerBusy = false;
+    return;
+  }
   const start = flipTransform();
   viewer.hidden = false;
   viewer.getBoundingClientRect();
   viewer.classList.add("open");
   lightboxImage.style.visibility = "hidden";
   await animate(viewerImage, [
-    { transform: start },
-    { transform: "translate(0, 0) scale(1)" }
+    start,
+    { transform: "translate(0, 0) scale(1)", clipPath: "inset(0px 0px 0px 0px round 0px)" }
   ], { duration: 450, easing: "cubic-bezier(.2, .8, .2, 1)" });
   viewerBusy = false;
 }
@@ -313,8 +487,8 @@ async function closeViewer() {
   const end = flipTransform();
   viewer.classList.remove("open");
   await animate(viewerImage, [
-    { transform: "translate(0, 0) scale(1)", opacity: 1 },
-    { transform: end, opacity: 1 }
+    { transform: "translate(0, 0) scale(1)", clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 },
+    { ...end, opacity: 1 }
   ], { duration: 380, easing: "cubic-bezier(.4, 0, .2, 1)" });
   lightboxImage.style.visibility = "";
   viewer.hidden = true;
@@ -322,6 +496,9 @@ async function closeViewer() {
   viewerImage.src = "";
   viewerBusy = false;
 }
+
+enableSwipe(lightboxMedia);
+enableSwipe(viewerImage);
 
 lightboxClose.addEventListener("click", closeLightbox);
 lightboxImage.addEventListener("click", openViewer);
