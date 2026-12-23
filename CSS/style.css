@@ -33,6 +33,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
@@ -138,8 +139,14 @@ body {
   transition: background .2s ease;
 }
 
-.summary-list a:hover {
+.summary-list a.active {
   background: rgba(255, 250, 242, .1);
+}
+
+@media (hover: hover) {
+  .summary-list a:hover {
+    background: rgba(255, 250, 242, .1);
+  }
 }
 
 .summary-number {
@@ -645,7 +652,6 @@ footer {
   background: var(--accent-dark);
 }
 
-/* o card sobe e desce inteiro, numa animação só */
 .lightbox-box {
   transform: translate3d(0, 40px, 0);
   transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
@@ -669,7 +675,6 @@ footer {
   pointer-events: none;
 }
 
-/* o desfoque do resumo é recalculado a cada quadro por baixo do card */
 body:has(.lightbox:not([hidden])) .summary {
   backdrop-filter: none !important;
 }
@@ -727,6 +732,12 @@ body:has(.lightbox:not([hidden])) .summary {
 
 .viewer[hidden] {
   display: none;
+}
+
+.viewer.warm[hidden] {
+  display: block;
+  opacity: .01;
+  pointer-events: none;
 }
 
 .viewer-backdrop {

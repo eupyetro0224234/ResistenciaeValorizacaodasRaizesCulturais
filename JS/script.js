@@ -16,6 +16,30 @@ const galleryOrder = [1, 2, 3, [4, 8], [9, 5], [6, 7], [10, 11], 12, [13, 14]];
 const placeholderText = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";
 
 const galleryInfo = {
+  12: {
+    title: "Identidade Afro-Indígena",
+    sections: [
+      {
+        text: "A identidade do povo brasileiro é afro-indígena: ela nasce do encontro, da resistência e da memória de duas forças que moldaram quem somos. Nesta imagem, a transição acontece no próprio corpo, quando o volume do black power — expressão de potência e herança africana — dialoga diretamente com os brincos de inspiração indígena e os grafismos no rosto, criando uma ponte viva entre ancestralidades. Mais do que uma mistura, esse retrato mostra um Brasil que se reconhece inteiro, onde o passado segue florescendo no presente."
+      }
+    ]
+  },
+  1: {
+    title: "Black Power",
+    sections: [
+      {
+        text: "O cabelo black power vai muito além do volume: ele é identidade, presença e orgulho de quem se é. Nessa imagem, o sol dourado funciona como uma coroa que ilumina a potência e a história de quem carrega essa força no próprio corpo, enquanto as flores mostram que a resistência também floresce, cresce e ocupa espaço com beleza. É o retrato de uma ancestralidade viva, quente e impossível de apagar, que brilha hoje e continua abrindo caminhos para o futuro."
+      }
+    ]
+  },
+  2: {
+    title: "Tranças",
+    sections: [
+      {
+        text: "As tranças vão muito além de simples tranças: elas misturam identidade, memória e são um símbolo de força. Na época da escravidão, os povos escravizados usavam as tranças como rotas de fuga para chegar aos quilombos, que eram espaços de liberdade, cultura, união e proteção onde podiam recomeçar. Dentro dessas tranças, eles também escondiam sementes para fazer o plantio assim que chegassem ao quilombo, garantindo alimento e futuro para o grupo. Cada desenho e formato também carregava histórias de família, origem e cuidado coletivo, passando de geração em geração. Hoje em dia, muitas pessoas usam miçangas, contas e búzios no cabelo para fazer referência a essas sementes de antigamente e manter viva essa memória. No fim de tudo, a trança é um símbolo de resistência."
+      }
+    ]
+  },
   4: {
     title: "O Significado do Cocar",
     sections: [
@@ -285,7 +309,7 @@ async function changeSlide(index) {
 
   const src = setSlide(target);
   lightboxImage.src = src;
-  if (inViewer) viewerImage.src = src;
+  if (inViewer || viewer.classList.contains("warm")) viewerImage.src = src;
 
   const durationMs = duration(260);
   const from = direction > 0 ? "translateX(0)" : "translateX(-50%)";
@@ -302,7 +326,7 @@ async function changeSlide(index) {
   }
   await Promise.all(animations.map((animation) => animation.finished.catch(() => {})));
   track.remove();
-  shown.style.visibility = inViewer ? "hidden" : "";
+  shown.style.visibility = "";
 }
 
 const imageSizes = {};
@@ -377,7 +401,6 @@ function openLightbox(item, startIndex) {
   lightbox.hidden = false;
   document.body.style.overflow = "hidden";
   lightbox.getBoundingClientRect();
-  // só começa a subir com a foto e o tamanho prontos (espera no máximo 300 ms)
   const token = slideToken;
   const prepared = Promise.all([fitted, lightboxImage.decode().catch(() => {})]);
   Promise.race([prepared, new Promise((resolve) => setTimeout(resolve, 300))]).then(() => {
@@ -386,7 +409,10 @@ function openLightbox(item, startIndex) {
     });
   });
   clearTimeout(readyTimer);
-  readyTimer = setTimeout(() => lightbox.classList.add("ready"), duration(550));
+  readyTimer = setTimeout(() => {
+    lightbox.classList.add("ready");
+    warmViewer();
+  }, duration(350));
   lightboxClose.focus({ preventScroll: true });
 }
 
@@ -403,6 +429,8 @@ function closeLightbox() {
     lightbox.hidden = true;
     lightbox.classList.remove("closing");
     lightboxImage.src = "";
+    viewer.classList.remove("warm");
+    viewerImage.removeAttribute("src");
     [lightboxImage, lightboxTitle].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   }, duration(380));
   if (lastFocused) lastFocused.focus({ preventScroll: true });
@@ -454,28 +482,47 @@ function flipTransform() {
 }
 
 let viewerBusy = false;
+viewer.inert = true;
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+function syncViewerImage() {
+  if (viewerImage.src !== lightboxImage.src) viewerImage.src = lightboxImage.src;
+  viewerImage.alt = lightboxImage.alt;
+}
+
+function warmViewer() {
+  if (!viewer.hidden || viewerBusy) return;
+  syncViewerImage();
+  viewer.classList.add("warm");
+}
 
 async function openViewer() {
   if (viewerBusy || !viewer.hidden) return;
   viewerBusy = true;
   viewerImage.getAnimations().forEach((a) => a.cancel());
-  viewerImage.src = lightboxImage.src;
-  viewerImage.alt = lightboxImage.alt;
-  // decodifica antes de animar, pra não engasgar na primeira vez
+  syncViewerImage();
   await viewerImage.decode().catch(() => {});
   if (!lightbox.classList.contains("open")) {
     viewerBusy = false;
     return;
   }
   const start = flipTransform();
+  viewerImage.style.transform = start.transform;
+  viewerImage.style.clipPath = start.clipPath;
   viewer.hidden = false;
-  viewer.getBoundingClientRect();
+  viewer.inert = false;
+  await nextFrame();
+  await nextFrame();
   viewer.classList.add("open");
   lightboxImage.style.visibility = "hidden";
-  await animate(viewerImage, [
+  const opening = animate(viewerImage, [
     start,
     { transform: "translate(0, 0) scale(1)", clipPath: "inset(0px 0px 0px 0px round 0px)" }
   ], { duration: 450, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  viewerImage.style.transform = "";
+  viewerImage.style.clipPath = "";
+  await opening;
   viewerBusy = false;
 }
 
@@ -491,9 +538,10 @@ async function closeViewer() {
     { ...end, opacity: 1 }
   ], { duration: 380, easing: "cubic-bezier(.4, 0, .2, 1)" });
   lightboxImage.style.visibility = "";
+  viewer.classList.add("warm");
   viewer.hidden = true;
+  viewer.inert = true;
   viewerImage.getAnimations().forEach((a) => a.cancel());
-  viewerImage.src = "";
   viewerBusy = false;
 }
 
@@ -570,3 +618,50 @@ for (const entry of galleryOrder) {
   button.addEventListener("click", () => openLightbox(item, shown));
   gallery.appendChild(button);
 }
+
+const summaryLinks = [...document.querySelectorAll(".summary-list a")];
+const summarySections = summaryLinks.map((link) => document.querySelector(link.getAttribute("href")));
+let summaryLocked = false;
+let summaryQueued = false;
+
+function markSummary(index) {
+  summaryLinks.forEach((link, i) => {
+    link.classList.toggle("active", i === index);
+    if (i === index) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+function updateSummary() {
+  summaryQueued = false;
+  if (summaryLocked) return;
+  const line = Math.min(200, window.innerHeight / 4);
+  let index = 0;
+  summarySections.forEach((section, i) => {
+    if (section.getBoundingClientRect().top <= line) index = i;
+  });
+  markSummary(index);
+}
+
+function queueSummary() {
+  if (summaryQueued) return;
+  summaryQueued = true;
+  requestAnimationFrame(updateSummary);
+}
+
+summaryLinks.forEach((link, i) => {
+  link.addEventListener("click", () => {
+    summaryLocked = true;
+    markSummary(i);
+  });
+});
+
+["wheel", "touchmove", "keydown", "pointerdown"].forEach((type) => {
+  window.addEventListener(type, () => {
+    summaryLocked = false;
+  }, { passive: true });
+});
+
+window.addEventListener("scroll", queueSummary, { passive: true });
+window.addEventListener("resize", queueSummary);
+updateSummary();
