@@ -16,6 +16,14 @@ const galleryOrder = [1, 2, 3, [4, 8], [9, 5], [6, 7], [10, 11], 12, [13, 14]];
 const placeholderText = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";
 
 const galleryInfo = {
+  13: {
+    title: "Cocar dos ventos",
+    sections: [
+      {
+        text: "Mais do que um adorno, ele é um elo entre a terra e o céu, criado para ser vestido exclusivamente pelas mulheres. Cada pena carrega a história de um voo e é recolhida com respeito daquilo que os próprios pássaros soltam pelo caminho, sem ferir a natureza. Assim como o vento sopra para limpar, guiar e renovar, este cocar honra o ciclo da vida e a força feminina: o que se desprende de uma asa ganha um novo propósito sobre aquelas que guardam e transmitem a memória de seus ancestrais."
+      }
+    ]
+  },
   12: {
     title: "Identidade Afro-Indígena",
     sections: [
