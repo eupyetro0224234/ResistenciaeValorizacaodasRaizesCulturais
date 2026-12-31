@@ -48,6 +48,14 @@ const galleryInfo = {
       }
     ]
   },
+  3: {
+    title: "Colagem",
+    sections: [
+      {
+        text: "Esta colagem cruza recortes, grafismos, símbolos naturais e palavras que questionam a história oficial ao afirmar que a nossa memória começou antes de 1500. Ao entrelaçar camadas densas de referências indígenas e afro-brasileiras, a obra recusa o apagamento histórico e transforma a urgência antirracista numa presença viva no presente."
+      }
+    ]
+  },
   4: {
     title: "O Significado do Cocar",
     sections: [
